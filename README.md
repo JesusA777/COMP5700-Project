@@ -48,6 +48,26 @@ two PDFs ──► Task 1: Extractor ──► two KDE YAML files
 - **Task 2:** `element_name_differences.txt` (one name per line, or `NO DIFFERENCES IN REGARDS TO ELEMENT NAMES`) and `element_requirement_differences.txt` (`NAME,REQU` per line, or `NO DIFFERENCES IN REGARDS TO ELEMENT REQUIREMENTS`).
 - **Task 3:** `hadolint_rules.txt` (`NO DIFFERENCES FOUND`, `NO MAPPING FOUND`, or one rule ID per line such as `DL3002`) and `hadolint_results.csv` with headers `FilePath,DefaultSeverity,RULEID,COUNT`.
 
+### Task 3: how differences map to Hadolint rules
+
+Only CIS recommendations that can be checked in a Dockerfile map to Hadolint rules (`RULE_MAP` in `executor.py`). A difference line matching the recommendation maps to its rules:
+
+| CIS recommendation | Hadolint rules |
+|---|---|
+| 4.1 A user for the container has been created / container does not run as root | DL3002 |
+| 4.2 Only trusted base images are used | DL3006, DL3007 |
+| 4.3 Unnecessary packages are not installed | DL3015 |
+| 4.6 HEALTHCHECK instructions have been added | DL3057 (off by default in Hadolint, so it is turned on as `info` when mapped) |
+| 4.7 Update instructions are not used alone | DL3009 |
+| 4.9 COPY is used instead of ADD | DL3020 |
+| 4.11 Only verified packages are installed (pinned versions) | DL3008, DL3013, DL3016, DL3018, DL3028, DL3033, DL3037, DL3041 |
+
+Host, daemon and runtime recommendations (auditing, file permissions, TLS, namespaces, ...) have no Hadolint rule, so differences that only touch those give `NO MAPPING FOUND`. With `NO DIFFERENCES FOUND` or `NO MAPPING FOUND`, Hadolint reports all of its rules; otherwise only the mapped rules are kept. Task 3 can also be run on its own:
+
+```bash
+python executor.py outputs/element_name_differences.txt outputs/element_requirement_differences.txt dockerfiles
+```
+
 ## Getting started on a new machine
 
 ### 1. Prerequisites
