@@ -46,7 +46,7 @@ two PDFs ──► Task 1: Extractor ──► two KDE YAML files
       - Ensure that a user for the container has been created
   ```
 - **Task 2:** `element_name_differences.txt` (one name per line, or `NO DIFFERENCES IN REGARDS TO ELEMENT NAMES`) and `element_requirement_differences.txt` (`NAME,REQU` per line, or `NO DIFFERENCES IN REGARDS TO ELEMENT REQUIREMENTS`).
-- **Task 3:** `hadolint_rules.txt` (`NO DIFFERENCES FOUND`, `NO MAPPING FOUND`, or one rule ID per line such as `DL3002`) and `hadolint_results.csv` with headers `FilePath,DefaultSeverity,RULEID,COUNT`.
+- **Task 3:** `hadolint_rules.txt` (`NO DIFFERENCES FOUND`, or one Hadolint rule ID per line such as `DL3002`) and `hadolint_results.csv` with headers `FilePath,DefaultSeverity,RULEID,COUNT`.
 
 ### Task 3: how differences map to Hadolint rules
 
@@ -62,7 +62,9 @@ Only CIS recommendations that can be checked in a Dockerfile map to Hadolint rul
 | 4.9 COPY is used instead of ADD | DL3020 |
 | 4.11 Only verified packages are installed (pinned versions) | DL3008, DL3013, DL3016, DL3018, DL3028, DL3033, DL3037, DL3041 |
 
-Host, daemon and runtime recommendations (auditing, file permissions, TLS, namespaces, ...) have no Hadolint rule, so differences that only touch those give `NO MAPPING FOUND`. With `NO DIFFERENCES FOUND` or `NO MAPPING FOUND`, Hadolint reports all of its rules; otherwise only the mapped rules are kept. Task 3 can also be run on its own:
+Host, daemon and runtime recommendations (auditing, file permissions, TLS, namespaces, ...) have no Hadolint rule. The assignment allows only two contents for the rules file (`NO DIFFERENCES FOUND` or Hadolint rules), so when there are differences but none of them maps, every Hadolint rule (`ALL_RULES`, the 70 DL rules of Hadolint 2.15.1) is written. This is the case for Input-1 to Input-3: the PDFs differ only in `docker.sock` auditing (v0 → v1) and the devicemapper storage driver (v1 → v2).
+
+With `NO DIFFERENCES FOUND`, Hadolint runs with all of its rules (including ShellCheck `SC` rules). Otherwise only the rules in the file are kept in the results, and rules that are off by default (DL3057) are turned on. Task 3 can also be run on its own:
 
 ```bash
 python executor.py outputs/element_name_differences.txt outputs/element_requirement_differences.txt dockerfiles

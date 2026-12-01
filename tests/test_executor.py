@@ -56,12 +56,13 @@ def test_map_differences_to_rules(tmp_path):
     executor.map_differences_to_rules(executor.NO_NAME_DIFF, executor.NO_REQ_DIFF, str(out_path))
     assert out_path.read_text() == executor.NO_DIFFERENCES + "\n"
 
-    # Differences that Hadolint cannot check in a Dockerfile.
+    # Differences that no Hadolint rule checks: every rule is written.
     executor.map_differences_to_rules(
         "Docker sock auditing",
         "docker.sock,Ensure auditing is configured for Docker files and directories - docker.sock",
         str(out_path))
-    assert out_path.read_text() == executor.NO_MAPPING + "\n"
+    assert out_path.read_text().splitlines() == executor.ALL_RULES
+    assert len(executor.ALL_RULES) == len(set(executor.ALL_RULES)) == 70
 
     # Only one file has differences; case does not matter; rules are not repeated.
     executor.map_differences_to_rules(
@@ -107,12 +108,19 @@ def test_run_hadolint(tmp_path, monkeypatch):
                                        [b, "error", "DL3020", 1],
                                        [b, "info", "DL3057", 1]]
 
-    # With no differences or no mapping, every rule is reported.
-    for text in (executor.NO_DIFFERENCES, executor.NO_MAPPING):
-        calls.clear()
-        results = executor.run_hadolint(write(tmp_path / "all.txt", text + "\n"), str(dockerfiles))
-        assert calls == [([a, b], [])]
-        assert len(results) == 4 and results["COUNT"].sum() == 5
+    # With no differences, Hadolint runs with all of its rules and nothing is filtered.
+    calls.clear()
+    results = executor.run_hadolint(write(tmp_path / "none.txt", executor.NO_DIFFERENCES + "\n"),
+                                    str(dockerfiles))
+    assert calls == [([a, b], [])]
+    assert len(results) == 4 and results["COUNT"].sum() == 5
+
+    # A file listing every rule keeps every DL finding.
+    calls.clear()
+    results = executor.run_hadolint(write(tmp_path / "all.txt", "\n".join(executor.ALL_RULES)),
+                                    str(dockerfiles))
+    assert calls == [([a, b], ["--info", "DL3057"])]
+    assert len(results) == 4 and results["COUNT"].sum() == 5
 
     # Rule files that do not exist or do not list rules, and missing folders.
     with pytest.raises(FileNotFoundError):
