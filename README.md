@@ -34,7 +34,7 @@ two PDFs ──► Task 1: Extractor ──► two KDE YAML files
 | `main.py` | – | Runs Tasks 1 → 2 → 3 for two PDFs (entry point for the PyInstaller binary) |
 | `PROMPT.md` | Task 1 | The zero-shot, few-shot and chain-of-thought prompts |
 | `tests/` | – | One test per function (13) plus one end-to-end test of `main.py`, run by GitHub Actions |
-| `outputs/` | – | Generated YAML, TEXT and CSV files |
+| `outputs/` | – | Generated YAML, TEXT and CSV files; `outputs/input-1` … `input-5` hold the Task 2 and Task 3 outputs (TEXT files, rules file, CSV) for each grading input |
 
 ### Output formats
 
@@ -168,3 +168,17 @@ Input pairs used for grading:
 
 - Work on a feature branch (`feature/extractor`, `feature/comparator`, `feature/executor`) and open a pull request into `main`.
 - Do not change the output formats above without telling the team: the other tasks depend on them.
+
+## Results for the grading inputs
+
+Tasks 2 and 3 were run on the five grading inputs from the Task 1 YAML files in `outputs/`, with Hadolint 2.15.1 on the full `dockerfiles.zip` dataset (397,567 Dockerfiles, unzipped into `dockerfiles/`). Each `outputs/input-N/` folder has `element_name_differences.txt`, `element_requirement_differences.txt`, `hadolint_rules.txt` and `hadolint_results.csv`.
+
+| Input | Documents | Rules file | CSV rows | Findings | Files with findings |
+|---|---|---|---|---|---|
+| Input-1 | v0, v1 | all 70 Hadolint rules (no difference maps to a Dockerfile rule) | 1,489,374 | 2,152,005 | 393,595 |
+| Input-2 | v0, v2 | all 70 Hadolint rules | 1,489,374 | 2,152,005 | 393,595 |
+| Input-3 | v1, v2 | all 70 Hadolint rules | 1,489,374 | 2,152,005 | 393,595 |
+| Input-4 | v1, v1 | `NO DIFFERENCES FOUND` (Hadolint's default rules) | 1,204,428 | 1,857,347 | 328,346 |
+| Input-5 | v2, v2 | `NO DIFFERENCES FOUND` | 1,204,428 | 1,857,347 | 328,346 |
+
+Inputs 1-3 report more findings than Inputs 4-5 mainly because listing DL3057 (missing `HEALTHCHECK`) turns that rule on. Each full scan took about 11 minutes on an Apple Silicon laptop.
