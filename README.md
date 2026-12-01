@@ -138,7 +138,9 @@ Before Task 1 starts, `main.py` checks both PDFs, the Dockerfiles folder and tha
 
 ## Building and running the binary
 
-Inside the activated virtual environment (with `requirements.txt` installed):
+**Pre-built binary (macOS, Apple Silicon):** [`main-macos-arm64.zip` in release v1.0](https://github.com/JesusA777/COMP5700-Project/releases/tag/v1.0). It is too large (188 MB) to keep in the repository. Unzip it and run `./main docker-cis-v0.pdf docker-cis-v1.pdf` from the project folder; it needs Hadolint and the Hugging Face login described above.
+
+To build it yourself, inside the activated virtual environment (with `requirements.txt` installed):
 
 ```bash
 pyinstaller main.spec
