@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
@@ -63,7 +64,8 @@ ALL_RULES = [
 
 RULE_ID = re.compile(r"^(DL|SC)\d{4}$")
 OFF_BY_DEFAULT = ["DL3057"]  # Hadolint rules that only run when given a severity
-HADOLINT_BATCH = 200  # Dockerfiles per Hadolint call
+HADOLINT_BATCH = 500  # Dockerfiles per Hadolint call
+HADOLINT_WORKERS = 3  # Hadolint calls at a time (each one already uses several cores)
 
 
 # ---------------------------------------------------------------- function 1
@@ -131,8 +133,9 @@ def run_hadolint(rules_txt_path, dockerfiles_dir):
     """Run Hadolint on the Dockerfiles based on the rules file, return a pandas DataFrame.
 
     With NO_DIFFERENCES, Hadolint runs with all of its rules. Otherwise only the rules listed
-    in the file are reported (rules that are off by default are turned on). Returns one row per file, severity and rule with
-    the number of times the rule was violated, in CSV_HEADERS columns.
+    in the file are reported (rules that are off by default are turned on). Returns one row
+    per file, severity and rule with the number of times the rule was violated, in
+    CSV_HEADERS columns.
     """
     rules = _read_rules(rules_txt_path)
     dockerfiles = _find_dockerfiles(dockerfiles_dir)
@@ -141,14 +144,24 @@ def run_hadolint(rules_txt_path, dockerfiles_dir):
         if rules is not None and rule in rules:
             options += ["--info", rule]
 
-    counts = {}
-    for start in range(0, len(dockerfiles), HADOLINT_BATCH):
-        for finding in _call_hadolint(dockerfiles[start:start + HADOLINT_BATCH], options):
+    def count_batch(batch):
+        batch_counts = {}
+        for finding in _call_hadolint(batch, options):
             rule = finding.get("code")
             if rules is not None and rule not in rules:
                 continue
             key = (finding.get("file"), finding.get("level"), rule)
-            counts[key] = counts.get(key, 0) + 1
+            batch_counts[key] = batch_counts.get(key, 0) + 1
+        return batch_counts
+
+    # The dataset has about 400,000 Dockerfiles, so batches run in parallel.
+    batches = [dockerfiles[start:start + HADOLINT_BATCH]
+               for start in range(0, len(dockerfiles), HADOLINT_BATCH)]
+    counts = {}
+    with ThreadPoolExecutor(max_workers=max(1, min(HADOLINT_WORKERS, len(batches)))) as pool:
+        for batch_counts in pool.map(count_batch, batches):
+            for key, count in batch_counts.items():
+                counts[key] = counts.get(key, 0) + count
 
     rows = [[path, level, rule, count] for (path, level, rule), count in counts.items()]
     results = pd.DataFrame(rows, columns=CSV_HEADERS)
