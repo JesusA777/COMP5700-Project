@@ -12,6 +12,7 @@ venv/
 build/
 dist/
 *.spec
+!main.spec
 
 # Input data (not stored in the repo)
 *.pdf

@@ -56,8 +56,11 @@ def main(argv):
         text_paths = comparator.run(*yaml_paths, output_dir=OUTPUT_DIR)
         print("Task 3: running Hadolint on", dockerfiles_dir)
         result_paths = executor.run(*text_paths, dockerfiles_dir=dockerfiles_dir, output_dir=OUTPUT_DIR)
-    except (ValueError, FileNotFoundError, RuntimeError) as error:
+    except (ValueError, OSError, RuntimeError) as error:
         print(f"Error: {error}")
+        if "gated repo" in str(error):
+            print("Gemma-3 needs a Hugging Face account that accepted its license: open "
+                  "https://huggingface.co/google/gemma-3-1b-it, accept it, then run `hf auth login`.")
         return 1
     print("Done. Outputs:", *yaml_paths, *text_paths, *result_paths, sep="\n  ")
     return 0

@@ -138,11 +138,17 @@ Before Task 1 starts, `main.py` checks both PDFs, the Dockerfiles folder and tha
 
 ## Building and running the binary
 
+Inside the activated virtual environment (with `requirements.txt` installed):
+
 ```bash
-pyinstaller --onefile main.py
+pyinstaller main.spec
 ./dist/main docker-cis-v0.pdf docker-cis-v1.pdf          # macOS / Linux
 dist\main.exe docker-cis-v0.pdf docker-cis-v1.pdf        # Windows
 ```
+
+Use `main.spec`, not `pyinstaller --onefile main.py`: the plain command builds a binary that crashes on start (numpy 2 submodules are missing) or when Gemma loads (transformers needs its `.py` files). The spec fixes both. The binary is about 210 MB, and it only runs on the operating system it was built on.
+
+The binary runs from the project folder: it reads the PDFs given as arguments and the Dockerfiles in `dockerfiles/` (or the folder given as a third argument), needs Hadolint on `PATH` and a Hugging Face login with access to Gemma-3 (step 4 above), and writes to `outputs/`.
 
 Input pairs used for grading:
 
