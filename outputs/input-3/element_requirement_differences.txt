@@ -1,0 +1,67 @@
+Docker Daemon User,Ensure Docker is allowed to make changes to iptables
+Docker Daemon User,Ensure insecure registries are not used
+Docker Daemon User,Ensure aufs storage driver is not used
+Docker Daemon User,Ensure devicemapper storage driver is not used
+Docker Daemon User,Ensure TLS authentication for Docker daemon is configured
+Docker Configuration,Ensure Docker is allowed to make changes to iptables
+Docker Configuration,Ensure insecure registries are not used
+Docker Configuration,Ensure aufs storage driver is not used
+Docker Configuration,Ensure TLS authentication for Docker daemon is configured
+Docker Network,Ensure the default ulimit is configured appropriately
+User namespace support,Ensure the default cgroup usage has been confirmed
+User namespace support,Ensure centralized and remote logging is configured
+User namespace support,Ensure containers are restricted from acquiring new privileges
+User namespace support,Ensure live restore is enabled
+cgroup usage,Ensure that authorization for Docker client commands is enabled
+authorization for Docker client commands,Ensure that authorization for Docker client commands is enabled
+containers restrictions,Ensure containers are restricted from acquiring new privileges
+Userland Proxy,Ensure containers are restricted from acquiring new privileges
+Userland Proxy,Ensure live restore is enabled
+Userland Proxy,Ensure that a daemon-wide custom seccomp profile is applied if appropriate
+Ulimit,Ensure the default ulimit is configured appropriately
+Ulimit,Enable user namespace support
+aufs storage driver,Ensure insecure registries are not used
+aufs storage driver,Ensure aufs storage driver is not used
+default cgroup usage,Ensure the default cgroup usage has been confirmed
+containers restricted from acquiring new privileges,Ensure containers are restricted from acquiring new privileges
+container privileges,Ensure containers are restricted from acquiring new privileges
+Docker daemon security,Run the Docker daemon as a non-root user, if possible
+Docker daemon security,Ensure network traffic is restricted between containers on the default bridge
+Docker daemon security,Ensure the logging level is set to 'info'
+Docker daemon security,Ensure Docker is allowed to make changes to iptables
+Docker daemon security,Ensure insecure registries are not used
+Docker daemon security,Ensure aufs storage driver is not used
+Docker daemon security,Ensure TLS authentication for Docker daemon is configured
+Docker daemon security,Ensure the default ulimit is configured appropriately
+Base device size is not changed until needed,Ensure base device size is not changed until needed
+Docker Client Commands,Ensure containers are restricted from acquiring new privileges
+Docker Client Commands,Ensure live restore is enabled
+Network Configuration,Run the Docker daemon as a non-root user, if possible
+Network Configuration,Ensure network traffic is restricted between containers on the default bridge
+Network Configuration,Ensure the logging level is set to 'info'
+Network Configuration,Ensure Docker is allowed to make changes to iptables
+Network Configuration,Ensure insecure registries are not used
+Network Configuration,Ensure aufs storage driver is not used
+Network Configuration,Ensure devicemapper storage driver is not used
+Network Configuration,Ensure TLS authentication for Docker daemon is configured
+Docker client authorization,Ensure that authorization for Docker client commands is enabled
+devicemapper storage driver,Ensure devicemapper storage driver is not used
+cgroup usage confirmation,Ensure the default cgroup usage has been confirmed
+container privilege restriction,Ensure containers are restricted from acquiring new privileges
+Docker daemon configuration,Run the Docker daemon as a non-root user, if possible
+Docker daemon configuration,Ensure network traffic is restricted between containers on the default bridge
+Docker daemon configuration,Ensure the logging level is set to 'info'
+Docker daemon configuration,Ensure Docker is allowed to make changes to iptables
+Docker daemon configuration,Ensure insecure registries are not used
+Docker daemon configuration,Ensure aufs storage driver is not used
+Docker daemon configuration,Ensure devicemapper storage driver is not used
+Docker daemon configuration,Ensure TLS authentication for Docker daemon is configured
+Default ulimit,Ensure the default ulimit is configured appropriately
+Default ulimit,Ensure the default cgroup usage has been confirmed
+Default ulimit,Ensure that authorization for Docker client commands is enabled
+Default ulimit,Ensure centralized and remote logging is configured
+Default ulimit,Ensure containers are restricted from acquiring new privileges
+Default ulimit,Ensure live restore is enabled
+Configuration Settings,Ensure Userland Proxy is Disabled
+Configuration Settings,Ensure that a daemon-wide custom seccomp profile is applied if appropriate
+Configuration Settings,Ensure that experimental features are not implemented in production
