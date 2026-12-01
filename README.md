@@ -33,7 +33,7 @@ two PDFs ──► Task 1: Extractor ──► two KDE YAML files
 | `executor.py` | Task 3 | Maps the differences to Hadolint rules, runs Hadolint on the Dockerfiles, writes `hadolint_results.csv` |
 | `main.py` | – | Runs Tasks 1 → 2 → 3 for two PDFs (entry point for the PyInstaller binary) |
 | `PROMPT.md` | Task 1 | The zero-shot, few-shot and chain-of-thought prompts |
-| `tests/` | – | One test per function (13 total), run by GitHub Actions |
+| `tests/` | – | One test per function (13) plus one end-to-end test of `main.py`, run by GitHub Actions |
 | `outputs/` | – | Generated YAML, TEXT and CSV files |
 
 ### Output formats
@@ -128,7 +128,9 @@ The tests do not download Gemma or need the Dockerfiles; they use small sample f
 python main.py docker-cis-v0.pdf docker-cis-v1.pdf
 ```
 
-Results are written to `outputs/`.
+Results are written to `outputs/`. The Dockerfiles are read from `dockerfiles/`; another folder can be given as a third argument (`python main.py a.pdf b.pdf path/to/dockerfiles`).
+
+Before Task 1 starts, `main.py` checks both PDFs, the Dockerfiles folder and that Hadolint is installed, so a missing input fails in seconds instead of after the Gemma run. When the same PDF is given twice (Input-4, Input-5), Task 1 runs only once.
 
 **Run time:** Task 1 makes at least 54 Gemma calls per PDF. On a laptop CPU this takes about an hour per PDF (v0 took about 63 minutes), so one input pair can take around two hours. With an NVIDIA GPU it is much faster. Tasks 2 and 3 take seconds.
 
