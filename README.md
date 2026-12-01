@@ -74,7 +74,7 @@ python executor.py outputs/element_name_differences.txt outputs/element_requirem
 
 ### 1. Prerequisites
 
-- Python 3.10 or newer
+- Python 3.10 to 3.13 (`pyinstaller==6.12.0` in `requirements.txt` does not install on Python 3.14; on macOS, `brew install python@3.12` and create the virtual environment with `python3.12 -m venv comp5700-venv`)
 - Git
 - [Hadolint](https://github.com/hadolint/hadolint/releases) on your `PATH` (check with `hadolint --version`)
   - Windows: download `hadolint-Windows-x86_64.exe`, rename it to `hadolint.exe`, and put it in a folder on your `PATH`
