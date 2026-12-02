@@ -56,13 +56,12 @@ def test_map_differences_to_rules(tmp_path):
     executor.map_differences_to_rules(executor.NO_NAME_DIFF, executor.NO_REQ_DIFF, str(out_path))
     assert out_path.read_text() == executor.NO_DIFFERENCES + "\n"
 
-    # Differences that no Hadolint rule checks: every rule is written.
+    # Differences that no Hadolint rule checks.
     executor.map_differences_to_rules(
         "Docker sock auditing",
         "docker.sock,Ensure auditing is configured for Docker files and directories - docker.sock",
         str(out_path))
-    assert out_path.read_text().splitlines() == executor.ALL_RULES
-    assert len(executor.ALL_RULES) == len(set(executor.ALL_RULES)) == 70
+    assert out_path.read_text() == executor.NO_MAPPING + "\n"
 
     # Only one file has differences; case does not matter; rules are not repeated.
     executor.map_differences_to_rules(
@@ -115,11 +114,11 @@ def test_run_hadolint(tmp_path, monkeypatch):
     assert calls == [([a, b], [])]
     assert len(results) == 4 and results["COUNT"].sum() == 5
 
-    # A file listing every rule keeps every DL finding.
+    # With no mapping, Hadolint also runs with all of its rules.
     calls.clear()
-    results = executor.run_hadolint(write(tmp_path / "all.txt", "\n".join(executor.ALL_RULES)),
+    results = executor.run_hadolint(write(tmp_path / "no-mapping.txt", executor.NO_MAPPING + "\n"),
                                     str(dockerfiles))
-    assert calls == [([a, b], ["--info", "DL3057"])]
+    assert calls == [([a, b], [])]
     assert len(results) == 4 and results["COUNT"].sum() == 5
 
     # Rule files that do not exist or do not list rules, and missing folders.

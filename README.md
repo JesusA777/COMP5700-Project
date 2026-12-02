@@ -62,9 +62,9 @@ Only CIS recommendations that can be checked in a Dockerfile map to Hadolint rul
 | 4.9 COPY is used instead of ADD | DL3020 |
 | 4.11 Only verified packages are installed (pinned versions) | DL3008, DL3013, DL3016, DL3018, DL3028, DL3033, DL3037, DL3041 |
 
-Host, daemon and runtime recommendations (auditing, file permissions, TLS, namespaces, ...) have no Hadolint rule. The assignment allows only two contents for the rules file (`NO DIFFERENCES FOUND` or Hadolint rules), so when there are differences but none of them maps, every Hadolint rule (`ALL_RULES`, the 70 DL rules of Hadolint 2.15.1) is written. This is the case for Input-1 to Input-3: the PDFs differ only in `docker.sock` auditing (v0 → v1) and the devicemapper storage driver (v1 → v2).
+Host, daemon and runtime recommendations (auditing, file permissions, TLS, namespaces, ...) have no Hadolint rule. The rules file has one of three contents, as the assignment requires: `NO DIFFERENCES FOUND`, `NO MAPPING FOUND` (there are differences but none of them maps to a rule), or the mapped Hadolint rules. Input-1 to Input-3 give `NO MAPPING FOUND`: the PDFs differ only in `docker.sock` auditing (v0 → v1) and the devicemapper storage driver (v1 → v2).
 
-With `NO DIFFERENCES FOUND`, Hadolint runs with all of its rules (including ShellCheck `SC` rules). Otherwise only the rules in the file are kept in the results, and rules that are off by default (DL3057) are turned on. Task 3 can also be run on its own:
+With `NO DIFFERENCES FOUND` or `NO MAPPING FOUND`, Hadolint runs with all of its rules (including ShellCheck `SC` rules). Otherwise only the rules in the file are kept in the results, and rules that are off by default (DL3057) are turned on. Task 3 can also be run on its own:
 
 ```bash
 python executor.py outputs/element_name_differences.txt outputs/element_requirement_differences.txt dockerfiles
@@ -177,10 +177,10 @@ Tasks 2 and 3 were run on the five grading inputs from the Task 1 YAML files in 
 
 | Input | Documents | Rules file | CSV rows | Findings | Files with findings |
 |---|---|---|---|---|---|
-| Input-1 | v0, v1 | all 70 Hadolint rules (no difference maps to a Dockerfile rule) | 1,489,374 | 2,152,005 | 393,595 |
-| Input-2 | v0, v2 | all 70 Hadolint rules | 1,489,374 | 2,152,005 | 393,595 |
-| Input-3 | v1, v2 | all 70 Hadolint rules | 1,489,374 | 2,152,005 | 393,595 |
-| Input-4 | v1, v1 | `NO DIFFERENCES FOUND` (Hadolint's default rules) | 1,204,428 | 1,857,347 | 328,346 |
+| Input-1 | v0, v1 | `NO MAPPING FOUND` (no difference maps to a Dockerfile rule; all rules run) | 1,204,428 | 1,857,347 | 328,346 |
+| Input-2 | v0, v2 | `NO MAPPING FOUND` | 1,204,428 | 1,857,347 | 328,346 |
+| Input-3 | v1, v2 | `NO MAPPING FOUND` | 1,204,428 | 1,857,347 | 328,346 |
+| Input-4 | v1, v1 | `NO DIFFERENCES FOUND` (all rules run) | 1,204,428 | 1,857,347 | 328,346 |
 | Input-5 | v2, v2 | `NO DIFFERENCES FOUND` | 1,204,428 | 1,857,347 | 328,346 |
 
-Inputs 1-3 report more findings than Inputs 4-5 mainly because listing DL3057 (missing `HEALTHCHECK`) turns that rule on. Each full scan took about 11 minutes on an Apple Silicon laptop.
+With `NO MAPPING FOUND` and `NO DIFFERENCES FOUND`, Task 3 makes the same Hadolint call (all rules, same Dockerfiles), so all five CSVs are the same. The CSVs for Inputs 1-3 were taken from the Input-4 scan instead of scanning again. Each full scan took about 11 minutes on an Apple Silicon laptop.
