@@ -121,6 +121,21 @@ def test_run_hadolint(tmp_path, monkeypatch):
     assert calls == [([a, b], [])]
     assert len(results) == 4 and results["COUNT"].sum() == 5
 
+    # Hadolint crashes on some Dockerfiles and then reports nothing for the whole call:
+    # only the crashing file is left out, the others in the batch are still linted.
+    crash = write(dockerfiles / "c.dockerfile", "FROM ubuntu\n")
+
+    def crashing_hadolint(paths, options=()):
+        if crash in paths:
+            raise RuntimeError("Hadolint failed: Index too large")
+        return [{"file": path, "code": "DL3006", "level": "warning"} for path in paths]
+
+    monkeypatch.setattr(executor, "_call_hadolint", crashing_hadolint)
+    results = executor.run_hadolint(write(tmp_path / "none.txt", executor.NO_DIFFERENCES + "\n"),
+                                    str(dockerfiles))
+    assert results["FilePath"].tolist() == [a, b]
+    monkeypatch.setattr(executor, "_call_hadolint", fake_hadolint)
+
     # Rule files that do not exist or do not list rules, and missing folders.
     with pytest.raises(FileNotFoundError):
         executor.run_hadolint(str(tmp_path / "missing.txt"), str(dockerfiles))

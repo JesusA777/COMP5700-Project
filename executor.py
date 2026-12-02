@@ -131,9 +131,21 @@ def run_hadolint(rules_txt_path, dockerfiles_dir):
         if rules is not None and rule in rules:
             options += ["--info", rule]
 
+    def lint(paths):
+        """Hadolint crashes on a few Dockerfiles and then reports nothing for the whole call,
+        so a failed call is split in half until only the crashing file is left out."""
+        try:
+            return _call_hadolint(paths, options)
+        except RuntimeError as error:
+            if len(paths) == 1:
+                print(f"Warning: Hadolint could not lint {paths[0]}: {str(error).splitlines()[0]}")
+                return []
+            middle = len(paths) // 2
+            return lint(paths[:middle]) + lint(paths[middle:])
+
     def count_batch(batch):
         batch_counts = {}
-        for finding in _call_hadolint(batch, options):
+        for finding in lint(batch):
             rule = finding.get("code")
             if rules is not None and rule not in rules:
                 continue
@@ -196,6 +208,8 @@ def _call_hadolint(paths, options=()):
         raise FileNotFoundError("Hadolint is not installed or not on PATH (see README.md)")
     result = subprocess.run([hadolint, "--no-fail", "--no-color", "--format", "json", *options, *paths],
                             capture_output=True, text=True, check=False)
+    if result.returncode != 0:  # with --no-fail, findings do not change the exit code; a crash does
+        raise RuntimeError(f"Hadolint failed: {result.stderr.strip() or result.stdout.strip()}")
     try:
         return json.loads(result.stdout or "[]")
     except json.JSONDecodeError as error:
