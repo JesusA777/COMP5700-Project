@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 
 NO_DIFFERENCES = "NO DIFFERENCES FOUND"
+NO_MAPPING = "NO MAPPING FOUND"
 CSV_HEADERS = ["FilePath", "DefaultSeverity", "RULEID", "COUNT"]
 
 NO_NAME_DIFF = "NO DIFFERENCES IN REGARDS TO ELEMENT NAMES"
@@ -46,20 +47,6 @@ RULE_MAP = [
     # 4.11 Ensure only verified packages are installed (pin package versions)
     (r"verified packages", ["DL3008", "DL3013", "DL3016", "DL3018", "DL3028",
                             "DL3033", "DL3037", "DL3041"]),
-]
-
-# Every Hadolint rule (the rule table of the Hadolint 2.15.1 README). When there are
-# differences but none of them maps to a rule in RULE_MAP, all rules are written, because
-# the rules file may only hold NO_DIFFERENCES or Hadolint rules.
-ALL_RULES = [
-    "DL1001", "DL3000", "DL3001", "DL3002", "DL3003", "DL3004", "DL3006", "DL3007", "DL3008",
-    "DL3009", "DL3010", "DL3011", "DL3012", "DL3013", "DL3014", "DL3015", "DL3016", "DL3018",
-    "DL3019", "DL3020", "DL3021", "DL3022", "DL3023", "DL3024", "DL3025", "DL3026", "DL3027",
-    "DL3028", "DL3029", "DL3030", "DL3032", "DL3033", "DL3034", "DL3035", "DL3036", "DL3037",
-    "DL3038", "DL3040", "DL3041", "DL3042", "DL3043", "DL3044", "DL3045", "DL3046", "DL3047",
-    "DL3048", "DL3049", "DL3050", "DL3051", "DL3052", "DL3053", "DL3054", "DL3055", "DL3056",
-    "DL3057", "DL3058", "DL3059", "DL3060", "DL3061", "DL3062", "DL3063", "DL3064", "DL3066",
-    "DL3067", "DL4000", "DL4001", "DL4003", "DL4004", "DL4005", "DL4006",
 ]
 
 RULE_ID = re.compile(r"^(DL|SC)\d{4}$")
@@ -105,10 +92,10 @@ def _read_text(txt_path):
 # ---------------------------------------------------------------- function 2
 
 def map_differences_to_rules(names_text, reqs_text, output_path):
-    """Write NO_DIFFERENCES, or the Hadolint rule IDs that map to the differences (one per line).
+    """Write NO_DIFFERENCES, NO_MAPPING, or the Hadolint rule IDs that map to the differences.
 
-    If there are differences but none of them maps to a rule (they are about the host or
-    the daemon, which a Dockerfile does not show), every Hadolint rule is written.
+    NO_MAPPING is written when there are differences but none of them maps to a rule
+    (they are about the host or the daemon, which a Dockerfile does not show).
     """
     for text in (names_text, reqs_text):
         if not isinstance(text, str) or text.strip() == "":
@@ -124,7 +111,7 @@ def map_differences_to_rules(names_text, reqs_text, output_path):
     for pattern, rule_ids in RULE_MAP:
         if any(re.search(pattern, line, re.IGNORECASE) for line in lines):
             rules.update(rule_ids)
-    return _write_lines(sorted(rules) or ALL_RULES, output_path)
+    return _write_lines(sorted(rules) or [NO_MAPPING], output_path)
 
 
 # ---------------------------------------------------------------- function 3
@@ -132,7 +119,7 @@ def map_differences_to_rules(names_text, reqs_text, output_path):
 def run_hadolint(rules_txt_path, dockerfiles_dir):
     """Run Hadolint on the Dockerfiles based on the rules file, return a pandas DataFrame.
 
-    With NO_DIFFERENCES, Hadolint runs with all of its rules. Otherwise only the rules listed
+    With NO_DIFFERENCES or NO_MAPPING, Hadolint runs with all of its rules. Otherwise only the rules listed
     in the file are reported (rules that are off by default are turned on). Returns one row
     per file, severity and rule with the number of times the rule was violated, in
     CSV_HEADERS columns.
@@ -144,9 +131,21 @@ def run_hadolint(rules_txt_path, dockerfiles_dir):
         if rules is not None and rule in rules:
             options += ["--info", rule]
 
+    def lint(paths):
+        """Hadolint crashes on a few Dockerfiles and then reports nothing for the whole call,
+        so a failed call is split in half until only the crashing file is left out."""
+        try:
+            return _call_hadolint(paths, options)
+        except RuntimeError as error:
+            if len(paths) == 1:
+                print(f"Warning: Hadolint could not lint {paths[0]}: {str(error).splitlines()[0]}")
+                return []
+            middle = len(paths) // 2
+            return lint(paths[:middle]) + lint(paths[middle:])
+
     def count_batch(batch):
         batch_counts = {}
-        for finding in _call_hadolint(batch, options):
+        for finding in lint(batch):
             rule = finding.get("code")
             if rules is not None and rule not in rules:
                 continue
@@ -171,7 +170,7 @@ def run_hadolint(rules_txt_path, dockerfiles_dir):
 def _read_rules(rules_txt_path):
     """Return the set of rule IDs in the file, or None if all rules should be used."""
     text = _read_text(rules_txt_path)
-    if text == NO_DIFFERENCES:
+    if text in (NO_DIFFERENCES, NO_MAPPING):
         return None
     rules = set(text.splitlines())
     bad = sorted(rule for rule in rules if not RULE_ID.match(rule))
@@ -209,6 +208,8 @@ def _call_hadolint(paths, options=()):
         raise FileNotFoundError("Hadolint is not installed or not on PATH (see README.md)")
     result = subprocess.run([hadolint, "--no-fail", "--no-color", "--format", "json", *options, *paths],
                             capture_output=True, text=True, check=False)
+    if result.returncode != 0:  # with --no-fail, findings do not change the exit code; a crash does
+        raise RuntimeError(f"Hadolint failed: {result.stderr.strip() or result.stdout.strip()}")
     try:
         return json.loads(result.stdout or "[]")
     except json.JSONDecodeError as error:
